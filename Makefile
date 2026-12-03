@@ -8,7 +8,7 @@ update:
 	cd www && composer dump-autoload
 	cd www && composer audit --no-dev --no-scripts --no-plugins --no-interaction
 
-all: update format-check lint test
+check: update format-check lint test
 
 format-check: update
 	composer run-script format-check
@@ -31,7 +31,7 @@ test: update
 	composer test
 
 # copy to composer build folder
-copy: all
+copy: check
 	4dev/composer/sync-to-composer-all-folder.sh go
 
-.PHONY: update all format-check format lint lint-phan lint-phpstan test copy
+.PHONY: update format-check format lint lint-phan lint-phpstan test copy
