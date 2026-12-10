@@ -43,7 +43,7 @@ final class CoreLibsCombinedDateTimeTest extends TestCase
 				1641515890.123456,
 				true,
 				false,
-				'2022-01-07 09:38:10 1235ms',
+				'2022-01-07 09:38:10 124ms',
 			],
 			'valid micro timestamp with microtime float' => [
 				1641515890.123456,

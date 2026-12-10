@@ -84,7 +84,7 @@ class DateTime
 		$string = date("Y-m-d H:i:s", (int)$timestamp);
 		if ($show_micro && $ms) {
 			if ($micro_as_float == false) {
-				$string .= ' ' . $ms . 'ms';
+				$string .= ' ' . (round((float)('0.' . $ms), 3) * 1000) . 'ms';
 			} else {
 				$string .= '.' . $ms;
 			}
