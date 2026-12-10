@@ -141,7 +141,7 @@ $regex_string = "/^[A-z]$/";
 print "Regex is: " . $regex_string . ": " . DgS::prBl(Strings::isValidRegex($regex_string)) . "<br>";
 $regex_string = "'//test{//'";
 print "Regex is: " . $regex_string . ": " . DgS::prBl(Strings::isValidRegex($regex_string)) . "<br>";
-print "Regex is: " . $regex_string . ": " . DgS::printAr(Strings::validateRegex($regex_string)) . "<br>";
+print "Regex(V) is: " . $regex_string . ": " . DgS::printAr(Strings::validateRegex($regex_string)) . "<br>";
 $regex_string = "/^[A-z";
 print "Regex is: " . $regex_string . ": " . DgS::prBl(Strings::isValidRegex($regex_string)) . "<br>";
 print "[A] LAST PREGE ERROR: " . preg_last_error() . " -> "
@@ -149,6 +149,8 @@ print "[A] LAST PREGE ERROR: " . preg_last_error() . " -> "
 $preg_error = Strings::isValidRegex($regex_string);
 print "[B] LAST PREGE ERROR: " . preg_last_error() . " -> "
 	. Strings::getLastRegexErrorString() . " -> " . preg_last_error_msg() . "<br>";
+print "[C] LAST ERROR MSG: " . DgS::printAr(error_get_last()) . "<br>";
+print "Regex(V) is: " . $regex_string . ": " . DgS::printAr(Strings::validateRegex($regex_string)) . "<br>";
 
 $base_strings = [
 	'abcddfff',

@@ -304,11 +304,11 @@ class EditBase
 		$SPLIT_FACTOR = 3;
 		$START_SPLIT_COUNT = 3;
 		// WTF ?? I dunno what I am doing here ...
-		for ($i = 9; $i < $COUNT_NAV_POINTS; $i += $START_SPLIT_COUNT) {
+		/* for ($i = 9; $i < $COUNT_NAV_POINTS; $i += $START_SPLIT_COUNT) {
 			if ($COUNT_NAV_POINTS > $i) {
 				$SPLIT_FACTOR += 1;
 			}
-		}
+		} */
 
 		$position = 0;
 		$menu_data = [];

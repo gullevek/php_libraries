@@ -642,7 +642,8 @@ final class CoreLibsConvertStringsTest extends TestCase
 					'valid' => true,
 					'preg_error' => 0,
 					'error' => null,
-					'pcre_error' => null
+					'pcre_error' => null,
+					'error_msg' => null,
 				],
 			],
 			'invalid regex A' => [
@@ -652,7 +653,8 @@ final class CoreLibsConvertStringsTest extends TestCase
 					'valid' => false,
 					'preg_error' => 1,
 					'error' => 'Internal PCRE error',
-					'pcre_error' => 'Internal error'
+					'pcre_error' => 'Internal error',
+					'error_msg' => 'preg_match(): No ending delimiter \'/\' found',
 				],
 			],
 			'invalid regex B' => [
@@ -662,7 +664,8 @@ final class CoreLibsConvertStringsTest extends TestCase
 					'valid' => false,
 					'preg_error' => 1,
 					'error' => 'Internal PCRE error',
-					'pcre_error' => 'Internal error'
+					'pcre_error' => 'Internal error',
+					'error_msg' => 'preg_match(): No ending delimiter \'/\' found',
 				],
 			],
 		];

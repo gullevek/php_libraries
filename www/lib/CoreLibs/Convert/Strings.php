@@ -325,7 +325,6 @@ class Strings
 	 */
 	public static function isValidRegex(string $pattern): bool
 	{
-		preg_last_error();
 		try {
 			$var = '';
 			@preg_match($pattern, $var);
@@ -347,27 +346,47 @@ class Strings
 	}
 
 	/**
+	 * Get the last error message, if nothing found, return null
+	 *
+	 * @return string|null
+	 */
+	public static function getLastErrorMessage(): ?string
+	{
+		$lastError = error_get_last();
+		return $lastError['message'] ?? null;
+	}
+
+	/**
 	 * check if a regex is invalid, returns array with flag and error string
+	 * a subject can be used to test backtrack regex error conditions
 	 *
 	 * @param  string $pattern
-	 * @return array{valid:bool,preg_error:int,error:null|string,pcre_error:null|string}
+	 * @param  string $subject [default='']
+	 * @return array{valid:bool,preg_error:int,error:null|string,pcre_error:null|string,error_msg:null|string}
 	 */
-	public static function validateRegex(string $pattern): array
+	public static function validateRegex(string $pattern, string $subject = ''): array
 	{
-		// Clear any previous PCRE errors
-		preg_last_error();
-		$var = '';
-		if (@preg_match($pattern, $var) === false) {
+		// no need to clear previous PCRE errors, every preg_* call resets the error state
+		// but we need to clear the last error message
+		error_clear_last();
+		if (@preg_match($pattern, $subject) === false) {
 			$error = preg_last_error();
 			return [
 				'valid' => false,
 				'preg_error' => $error,
 				'error' => self::PREG_ERROR_MESSAGES[$error] ?? 'Unknown error',
 				'pcre_error' => preg_last_error_msg(),
+				'error_msg' => self::getLastErrorMessage(),
 			];
 		}
 
-		return ['valid' => true, 'preg_error' => PREG_NO_ERROR, 'error' => null, 'pcre_error' => null];
+		return [
+			'valid' => true,
+			'preg_error' => PREG_NO_ERROR,
+			'error' => null,
+			'pcre_error' => null,
+			'error_msg' => null
+		];
 	}
 }
 

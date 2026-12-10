@@ -173,20 +173,23 @@ class CoreLibsConvertStringsRegexValidateTest extends TestCase
 
 		// Test array structure for valid regex
 		$this->assertIsArray($result);
-		$this->assertCount(4, $result);
+		$this->assertCount(5, $result);
 		$this->assertArrayHasKey('valid', $result);
 		$this->assertArrayHasKey('preg_error', $result);
 		$this->assertArrayHasKey('error', $result);
+		$this->assertArrayHasKey('pcre_error', $result);
+		$this->assertArrayHasKey('error_msg', $result);
 
 		$result = Strings::validateRegex('/[/');
 
 		// Test array structure for invalid regex
 		$this->assertIsArray($result);
-		$this->assertCount(4, $result);
+		$this->assertCount(5, $result);
 		$this->assertArrayHasKey('valid', $result);
 		$this->assertArrayHasKey('preg_error', $result);
 		$this->assertArrayHasKey('error', $result);
 		$this->assertArrayHasKey('pcre_error', $result);
+		$this->assertArrayHasKey('error_msg', $result);
 	}
 
 	/**
@@ -277,6 +280,125 @@ class CoreLibsConvertStringsRegexValidateTest extends TestCase
 				"Pattern with delimiter '{$pattern}' should be valid"
 			);
 		}
+	}
+
+	/**
+	 * Test validateRegex with a subject that matches / does not match
+	 * Not matching is not an error, the regex is still valid
+	 */
+	public function testValidateRegexWithSubject(): void
+	{
+		$cases = [
+			['/^\d+$/', '12345'],    // matches
+			['/^\d+$/', 'abc'],      // no match
+			['/\p{L}+/u', 'äöü'],    // unicode match
+			['/test/', ''],           // empty subject
+		];
+
+		foreach ($cases as [$pattern, $subject]) {
+			$result = Strings::validateRegex($pattern, $subject);
+			$this->assertTrue(
+				$result['valid'],
+				"Pattern '{$pattern}' with subject '{$subject}' should be valid"
+			);
+			$this->assertEquals(PREG_NO_ERROR, $result['preg_error']);
+			$this->assertNull($result['error']);
+			$this->assertNull($result['pcre_error']);
+			$this->assertNull($result['error_msg']);
+		}
+	}
+
+	/**
+	 * Test that the default subject behaves like an empty string subject
+	 */
+	public function testValidateRegexDefaultSubject(): void
+	{
+		$this->assertEquals(
+			Strings::validateRegex('/test/'),
+			Strings::validateRegex('/test/', '')
+		);
+		$this->assertEquals(
+			Strings::validateRegex('/[/'),
+			Strings::validateRegex('/[/', '')
+		);
+	}
+
+	/**
+	 * Test that a compile error is reported the same way with a subject,
+	 * including the detailed parser message
+	 */
+	public function testValidateRegexCompileErrorWithSubject(): void
+	{
+		$result = Strings::validateRegex('/[/', 'some subject');
+		$this->assertFalse($result['valid']);
+		$this->assertEquals(PREG_INTERNAL_ERROR, $result['preg_error']);
+		$this->assertIsString($result['error_msg']);
+		$this->assertStringContainsString('missing terminating ]', $result['error_msg']);
+	}
+
+	/**
+	 * Test that invalid UTF-8 in the subject is detected for /u patterns
+	 */
+	public function testValidateRegexBadUtf8Subject(): void
+	{
+		$result = Strings::validateRegex('/abc/u', "\xff\xfe");
+		$this->assertFalse($result['valid']);
+		$this->assertEquals(PREG_BAD_UTF8_ERROR, $result['preg_error']);
+		$this->assertEquals(
+			Strings::PREG_ERROR_MESSAGES[PREG_BAD_UTF8_ERROR],
+			$result['error']
+		);
+		$this->assertIsString($result['pcre_error']);
+		// runtime errors do not raise a warning
+		$this->assertNull($result['error_msg']);
+
+		// same pattern without subject is valid
+		$this->assertTrue(Strings::validateRegex('/abc/u')['valid']);
+	}
+
+	/**
+	 * Test that a backtrack limit error is only detected with a subject
+	 * (example from the PHP manual for preg_last_error)
+	 */
+	public function testValidateRegexBacktrackLimitWithSubject(): void
+	{
+		$pattern = '/(?:\D+|<\d+>)*[!?]/';
+		$jit = ini_get('pcre.jit');
+		$backtrackLimit = ini_get('pcre.backtrack_limit');
+		try {
+			// JIT ignores the backtrack limit, so turn it off
+			ini_set('pcre.jit', '0');
+			ini_set('pcre.backtrack_limit', '1000');
+
+			// without subject the pattern compiles fine
+			$this->assertTrue(Strings::validateRegex($pattern)['valid']);
+
+			$result = Strings::validateRegex($pattern, 'foobar foobar foobar');
+			$this->assertFalse($result['valid']);
+			$this->assertEquals(PREG_BACKTRACK_LIMIT_ERROR, $result['preg_error']);
+			$this->assertEquals(
+				Strings::PREG_ERROR_MESSAGES[PREG_BACKTRACK_LIMIT_ERROR],
+				$result['error']
+			);
+			$this->assertIsString($result['pcre_error']);
+			$this->assertNull($result['error_msg']);
+		} finally {
+			ini_set('pcre.jit', (string)$jit);
+			ini_set('pcre.backtrack_limit', (string)$backtrackLimit);
+		}
+	}
+
+	/**
+	 * Test that a previous warning does not leak into error_msg
+	 * for a runtime error
+	 */
+	public function testValidateRegexNoStaleErrorMessage(): void
+	{
+		// trigger a compile warning first
+		Strings::validateRegex('/[/');
+		$result = Strings::validateRegex('/abc/u', "\xff");
+		$this->assertFalse($result['valid']);
+		$this->assertNull($result['error_msg']);
 	}
 }
 
